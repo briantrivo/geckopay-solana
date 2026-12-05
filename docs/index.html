@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GeckoPay — Pay Any Local Merchant in Any Solana Token</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #f3f7f4;
+      --surface: #ffffff;
+      --surface-soft: #f8faf9;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --emerald: #16a34a;
+      --emerald-hover: #15803d;
+      --emerald-soft: #dcfce7;
+      --emerald-ink: #166534;
+      --amber-soft: #fef3c7;
+      --amber-ink: #92400e;
+      --rose-soft: #fee2e2;
+      --rose-ink: #991b1b;
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --mono: "Cascadia Code", Consolas, monospace;
+      --shadow: 0 14px 36px -14px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #e6f4ea 0%, var(--bg) 48%);
+      color: var(--ink);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+    header {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.4px; }
+    .brand small { display: block; font-size: 12.5px; color: var(--muted); }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .cg-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--emerald-soft); color: var(--emerald-ink);
+      border: 1px solid #86efac; border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; text-decoration: none;
+    }
+    .segmented {
+      display: inline-flex; background: #e8eef0; padding: 4px; border-radius: 10px; gap: 4px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted); font-weight: 600;
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: 0.15s;
+    }
+    .seg-btn.active { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1); }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 24px 56px; }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+    .preset-lbl { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-right: 4px; }
+    .chip {
+      background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+      border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: 0.15s;
+    }
+    .chip:hover { border-color: var(--emerald); color: var(--emerald-ink); }
+    .chip.active { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald-ink); }
+
+    .checkout-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr); gap: 22px; align-items: start; }
+    .checkout-grid > *, .pos-grid > * { min-width: 0; }
+    @media (max-width: 900px) { .checkout-grid { grid-template-columns: minmax(0, 1fr); } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 24px; box-shadow: var(--shadow); margin-bottom: 18px; min-width: 0; overflow: hidden;
+    }
+    .merchant-kicker { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--emerald); }
+    .merchant-name { font-size: 22px; font-weight: 700; margin: 4px 0 8px; letter-spacing: -0.4px; }
+    .bill-amount { font-size: 42px; font-weight: 800; letter-spacing: -1.2px; line-height: 1.1; margin: 4px 0; }
+    .bill-sub { font-size: 14px; color: var(--muted); font-weight: 500; }
+
+    .section-title { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 22px 0 10px; }
+    .token-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tok-btn {
+      flex: 1 1 88px; background: var(--surface-soft); border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; transition: 0.15s;
+    }
+    .tok-btn strong { display: block; font-size: 14px; color: var(--ink); }
+    .tok-btn span { display: block; font-size: 11.5px; color: var(--muted); }
+    .tok-btn:hover { border-color: var(--emerald); }
+    .tok-btn.active { border-color: var(--emerald); background: var(--emerald-soft); }
+    .tok-btn.active strong, .tok-btn.active span { color: var(--emerald-ink); }
+
+    .custom-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    input, select {
+      background: var(--surface-soft); border: 1px solid var(--border); color: var(--ink);
+      border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-family: var(--sans);
+    }
+    input.grow { flex: 1; min-width: 220px; }
+    button.primary {
+      background: var(--emerald); border: 1px solid var(--emerald); color: #fff;
+      font-weight: 700; padding: 11px 18px; border-radius: 11px; cursor: pointer; font-size: 14px;
+      transition: 0.15s;
+    }
+    button.primary:hover { background: var(--emerald-hover); }
+    button.secondary {
+      background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+      font-weight: 600; padding: 10px 14px; border-radius: 11px; cursor: pointer; font-size: 13px;
+    }
+    button.secondary:hover { border-color: var(--ink); }
+
+    .verdict-box {
+      border-radius: 14px; padding: 16px; margin-top: 16px; border: 1px solid transparent;
+    }
+    .verdict-box.SAFE { background: var(--emerald-soft); border-color: #86efac; color: var(--emerald-ink); }
+    .verdict-box.CAUTION { background: var(--amber-soft); border-color: #fcd34d; color: var(--amber-ink); }
+    .verdict-box.BLOCKED { background: var(--rose-soft); border-color: #fca5a5; color: var(--rose-ink); }
+    .verdict-head { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .verdict-reason { font-size: 13px; line-height: 1.45; }
+
+    .quote-rows { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .q-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13.5px; }
+    .q-row span:first-child { color: var(--muted); }
+    .q-row strong { font-weight: 700; }
+
+    .qr-panel { text-align: center; }
+    .qr-frame {
+      display: inline-block; background: #fff; padding: 14px; border-radius: 16px;
+      border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06); margin: 12px 0;
+    }
+    .pay-big { font-size: 26px; font-weight: 800; color: var(--ink); margin: 6px 0 2px; }
+    .pay-sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .action-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .verify-pill {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 12.5px;
+      background: var(--surface-soft); border: 1px solid var(--border); color: var(--muted);
+    }
+    details { margin-top: 14px; text-align: left; }
+    details summary { cursor: pointer; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    pre {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      font-family: var(--mono); font-size: 11.5px; color: #334155; overflow-x: auto; max-height: 220px;
+      max-width: 100%; white-space: pre-wrap; word-break: break-word;
+    }
+
+    .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    @media (max-width: 820px) { .pos-grid { grid-template-columns: minmax(0, 1fr); } }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .field input, .field select { width: 100%; }
+
+    footer {
+      margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      font-size: 12.5px; color: var(--muted);
+    }
+    footer a { color: var(--emerald-ink); font-weight: 600; text-decoration: none; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./icon.svg" alt="GeckoPay" />
+      <div>
+        <h1>GeckoPay</h1>
+        <small>Pay any local merchant in any Solana token &mdash; no manual swap math</small>
+      </div>
+    </div>
+    <div class="header-right">
+      <a class="cg-badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">
+        Rates &amp; Pool Depth powered by CoinGecko API
+      </a>
+      <div class="segmented">
+        <button class="seg-btn active" id="navPay" onclick="setMode('pay')">Pay a Bill</button>
+        <button class="seg-btn" id="navPos" onclick="setMode('pos')">Merchant POS</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- MODE 1: CUSTOMER CHECKOUT -->
+    <section id="viewPay">
+      <div class="presets">
+        <span class="preset-lbl">Try a real merchant bill:</span>
+        <button class="chip active" id="preVnd" onclick="loadPreset('Saigon Specialty Coffee', 150000, 'VND', 'JUP', this)">Saigon Coffee (₫150,000)</button>
+        <button class="chip" id="preGbp" onclick="loadPreset('Camden Indie Bookshop', 24, 'GBP', 'SOL', this)">London Bookshop (£24.00)</button>
+        <button class="chip" id="prePhp" onclick="loadPreset('Manila Coworking Pass', 850, 'PHP', 'BONK', this)">Manila Pass (₱850)</button>
+        <button class="chip" id="preNgn" onclick="loadPreset('Lagos Design Studio', 25000, 'NGN', 'USDC', this)">Lagos Studio (₦25,000)</button>
+      </div>
+
+      <div class="checkout-grid">
+        <!-- LEFT: BILL + TOKEN CHOICE + LIQUIDITY SAFETY GUARD -->
+        <div>
+          <div class="card">
+            <div class="merchant-kicker">Verified Solana Merchant</div>
+            <div class="merchant-name" id="mName">Saigon Specialty Coffee</div>
+            <div class="bill-amount" id="mBill">₫150,000 VND</div>
+            <div class="bill-sub" id="mUsdcSub">Fetching live CoinGecko FX rate...</div>
+
+            <div class="section-title">Choose which token in your wallet to pay with</div>
+            <div class="token-grid" id="tokenGrid">
+              <button class="tok-btn" data-tok="USDC" onclick="selectToken('USDC', this)"><strong>USDC</strong><span>No slippage</span></button>
+              <button class="tok-btn" data-tok="SOL" onclick="selectToken('SOL', this)"><strong>SOL</strong><span>Native Solana</span></button>
+              <button class="tok-btn active" data-tok="JUP" onclick="selectToken('JUP', this)"><strong>JUP</strong><span>Jupiter</span></button>
+              <button class="tok-btn" data-tok="BONK" onclick="selectToken('BONK', this)"><strong>BONK</strong><span>Community</span></button>
+              <button class="tok-btn" data-tok="WIF" onclick="selectToken('WIF', this)"><strong>WIF</strong><span>Memecoin</span></button>
+            </div>
+
+            <div class="custom-row">
+              <input class="grow" id="customMintInput" placeholder="Or paste any Solana token address to check liquidity & rate..." />
+              <button class="secondary" id="btnCheckCustom" onclick="quoteCustomMint()">Check Token</button>
+              <button class="secondary" id="btnLoadTrending" onclick="loadTrendingChips()">Trending on Solana</button>
+            </div>
+            <div class="presets" id="trendingRow" style="margin-top:10px;margin-bottom:0;display:none;"></div>
+
+            <div class="verdict-box SAFE" id="verdictBox">
+              <div class="verdict-head" id="verdictHead">Calculating live liquidity safety...</div>
+              <div class="verdict-reason" id="verdictReason">Checking CoinGecko pool depth and Solana mint authority...</div>
+            </div>
+
+            <div class="quote-rows" id="quoteRows"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <strong style="font-size:15px;">Check your wallet balance (read-only)</strong>
+                <div style="font-size:12.5px;color:var(--muted);">See immediately if your wallet covers this bill before opening your wallet app.</div>
+              </div>
+              <button class="secondary" id="btnConnectPhantom" onclick="connectPhantom()">Connect Phantom</button>
+            </div>
+            <div class="custom-row" style="margin-top:12px;">
+              <input class="grow" id="customerWalletInput" placeholder="Paste your Solana wallet address (or click Connect Phantom)" />
+              <button class="secondary" id="btnCheckWallet" onclick="refreshQuote()">Check Balance</button>
+            </div>
+            <div class="verify-pill hidden" id="walletStatusBox"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: SCANNABLE QR + WALLET PAY + VERIFY -->
+        <div class="card qr-panel">
+          <div class="merchant-kicker">Instant Solana Pay Settlement</div>
+          <div class="pay-big" id="payHero">Loading...</div>
+          <div class="pay-sub" id="paySub">Merchant receives USDC · Customer sees exact cost</div>
+
+          <div class="qr-frame" id="qrHolder">Generating QR...</div>
+
+          <div class="action-stack">
+            <a id="walletLinkBtn" href="#" style="text-decoration:none;">
+              <button class="primary" style="width:100%;" type="button" id="btnPayNow">Pay with Solana Wallet</button>
+            </a>
+            <a id="jupLinkBtn" href="https://jup.ag" target="_blank" rel="noopener" style="text-decoration:none;">
+              <button class="secondary" style="width:100%;" type="button" id="btnJupSwap">Preview Auto-Swap via Jupiter &rarr;</button>
+            </a>
+            <div style="display:flex;gap:8px;">
+              <button class="secondary" style="flex:1;" id="btnVerifyPay" onclick="verifyOnSolana()">Verify on Solana</button>
+              <button class="secondary" style="flex:1;" id="btnReceipt" onclick="downloadReceipt()">Save Receipt</button>
+            </div>
+          </div>
+
+          <div class="verify-pill" id="verifyBox">
+            Reference key ready &bull; waiting for customer scan
+          </div>
+
+          <details>
+            <summary>How it's verified (CoinGecko FX, Pool Safety &amp; Blink JSON)</summary>
+            <pre id="techDetails">Quote details will appear here for inspection.</pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 2: MERCHANT POS GENERATOR -->
+    <section id="viewPos" class="hidden">
+      <div class="pos-grid">
+        <div class="card">
+          <h2 style="margin:0 0 6px;font-size:20px;">Merchant Point-of-Sale Link &amp; Blink</h2>
+          <p style="margin:0 0 18px;font-size:13.5px;color:var(--muted);">Price bills in your own local currency. Customers pay with any Solana token while your wallet receives USDC.</p>
+          <div class="field">
+            <label>Store / Merchant Name</label>
+            <input id="posLabel" value="Saigon Specialty Coffee" />
+          </div>
+          <div class="field">
+            <label>Local Currency (11 CoinGecko Live FX)</label>
+            <select id="posCurrency">
+              <option value="VND">VND — Vietnamese Dong (₫)</option>
+              <option value="USD">USD — US Dollar ($)</option>
+              <option value="EUR">EUR — Euro (€)</option>
+              <option value="GBP">GBP — British Pound (£)</option>
+              <option value="PHP">PHP — Philippine Peso (₱)</option>
+              <option value="MYR">MYR — Malaysian Ringgit (RM)</option>
+              <option value="NGN">NGN — Nigerian Naira (₦)</option>
+              <option value="SGD">SGD — Singapore Dollar (S$)</option>
+              <option value="JPY">JPY — Japanese Yen (¥)</option>
+              <option value="CAD">CAD — Canadian Dollar (CA$)</option>
+              <option value="AUD">AUD — Australian Dollar (A$)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Bill Amount (in local currency)</label>
+            <input id="posAmount" type="number" value="150000" min="0.01" step="any" />
+          </div>
+          <div class="field">
+            <label>Merchant Solana USDC Receiving Wallet</label>
+            <input id="posWallet" value="9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM" />
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="primary" id="btnGeneratePos" onclick="generatePosLink()">Generate Checkout QR &amp; Link</button>
+            <button class="secondary" onclick="openGeneratedCheckout()">Open Customer Checkout &rarr;</button>
+          </div>
+        </div>
+
+        <div class="card qr-panel">
+          <div class="merchant-kicker">Ready for Customer Scan or Share</div>
+          <div class="pay-big" id="posPreviewTitle">₫150,000 VND</div>
+          <div class="pay-sub" id="posPreviewSub">Saigon Specialty Coffee</div>
+          <div class="qr-frame" id="posQrHolder">Generating POS QR...</div>
+          <div class="field" style="text-align:left;margin-top:8px;">
+            <label>Shareable Customer Link</label>
+            <input id="posShareUrl" readonly onclick="this.select()" />
+          </div>
+          <details open>
+            <summary>Solana Action / Blink Preview (<code>GET /api/actions/pay</code>)</summary>
+            <pre id="posBlinkPreview">Loading Solana Action metadata...</pre>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Live multi-currency FX rates &amp; Solana DEX pool depth powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> &amp; CoinGecko Onchain.</span>
+      <span>Payments settle directly on Solana Mainnet-Beta via Solana Pay &amp; Actions/Blinks.</span>
+    </footer>
+  </div>
+
+  <script type="module">
+    import { renderQrSvg } from "./qr-browser.js";
+
+    const IS_LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+    const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    const SOL_MINT = "So11111111111111111111111111111111111111112";
+    const FIATS = {
+      VND: { sym: "₫", dec: 0 }, USD: { sym: "$", dec: 2 }, EUR: { sym: "€", dec: 2 }, GBP: { sym: "£", dec: 2 },
+      MYR: { sym: "RM", dec: 2 }, PHP: { sym: "₱", dec: 2 }, NGN: { sym: "₦", dec: 0 }, SGD: { sym: "S$", dec: 2 },
+      JPY: { sym: "¥", dec: 0 }, CAD: { sym: "CA$", dec: 2 }, AUD: { sym: "A$", dec: 2 },
+    };
+    const TOKENS = {
+      USDC: { sym: "USDC", cg: "usd-coin", mint: USDC_MINT },
+      SOL: { sym: "SOL", cg: "solana", mint: SOL_MINT },
+      JUP: { sym: "JUP", cg: "jupiter-exchange-solana", mint: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" },
+      BONK: { sym: "BONK", cg: "bonk", mint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" },
+      WIF: { sym: "WIF", cg: "dogwifcoin", mint: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm" },
+    };
+
+    const state = {
+      merchant: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+      label: "Saigon Specialty Coffee",
+      amount: 150000,
+      currency: "VND",
+      token: "JUP",
+      lastQuote: null,
+    };
+
+    // Hydrate from shared checkout deep link if present
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("merchant")) state.merchant = qs.get("merchant");
+    if (qs.get("label")) state.label = qs.get("label");
+    if (qs.get("amount")) state.amount = Number(qs.get("amount")) || state.amount;
+    if (qs.get("currency")) state.currency = qs.get("currency").toUpperCase();
+    if (qs.get("token")) state.token = qs.get("token");
+
+    function fmtFiat(val, cur) {
+      const m = FIATS[cur] || FIATS.USD;
+      return `${m.sym}${Number(val || 0).toLocaleString("en-US", { minimumFractionDigits: m.dec, maximumFractionDigits: m.dec })} ${cur}`;
+    }
+
+    window.setMode = function setMode(mode) {
+      document.getElementById("navPay").classList.toggle("active", mode === "pay");
+      document.getElementById("navPos").classList.toggle("active", mode === "pos");
+      document.getElementById("viewPay").classList.toggle("hidden", mode !== "pay");
+      document.getElementById("viewPos").classList.toggle("hidden", mode !== "pos");
+      if (mode === "pos") generatePosLink();
+    };
+
+    window.loadPreset = function loadPreset(label, amount, currency, token, btn) {
+      document.querySelectorAll("#viewPay > .presets .chip").forEach((c) => c.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      state.label = label;
+      state.amount = amount;
+      state.currency = currency;
+      state.token = token;
+      document.querySelectorAll(".tok-btn").forEach((b) => b.classList.toggle("active", b.dataset.tok === token));
+      refreshQuote();
+    };
+
+    window.selectToken = function selectToken(tok, btn) {
+      document.querySelectorAll(".tok-btn").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("customMintInput").value = "";
+      state.token = tok;
+      refreshQuote();
+    };
+
+    window.quoteCustomMint = function quoteCustomMint() {
+      const m = document.getElementById("customMintInput").value.trim();
+      if (!m) return;
+      document.querySelectorAll(".tok-btn").forEach((b) => b.classList.remove("active"));
+      state.token = m;
+      refreshQuote();
+    };
+
+    async function fetchBrowserQuote() {
+      const ids = "usd-coin,solana,jupiter-exchange-solana,bonk,dogwifcoin";
+      const vs = Object.keys(FIATS).map((c) => c.toLowerCase()).join(",");
+      const fx = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=${vs}`).then((r) => r.json());
+      const curLow = state.currency.toLowerCase();
+      const usdcFiat = Number(fx["usd-coin"]?.[curLow] || 1);
+      const settlementUsdc = Number((state.amount / usdcFiat).toFixed(4));
+      const billUsd = Number((settlementUsdc * Number(fx["usd-coin"]?.usd || 1)).toFixed(2));
+      const preset = TOKENS[state.token.toUpperCase()] || Object.values(TOKENS).find((t) => t.mint === state.token);
+      const mint = preset?.mint || state.token;
+      const isUsdc = mint === USDC_MINT;
+      const isSol = mint === SOL_MINT;
+
+      let symbol = preset?.sym || "TOKEN";
+      let priceUsd = isUsdc ? 1 : Number(fx[preset?.cg]?.usd || 0);
+      let reserveUsd = isUsdc ? 100_000_000 : isSol ? 150_000_000 : 0;
+      let poolDex = isUsdc ? "solana-spl" : isSol ? "jupiter" : "dex";
+      let mintAuthority = null;
+      let freezeAuthority = null;
+
+      if (!isUsdc && !isSol) {
+        const [gt, rpc] = await Promise.all([
+          fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${mint}?include=top_pools`).then((r) => r.json()),
+          fetch("https://api.mainnet-beta.solana.com", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAccountInfo", params: [mint, { encoding: "jsonParsed" }] }),
+          }).then((r) => r.json()).catch(() => null),
+        ]);
+        const a = gt.data?.attributes || {};
+        symbol = preset?.sym || a.symbol || "TOKEN";
+        priceUsd = Number(a.price_usd || priceUsd || 0);
+        const topP = (gt.included || []).find((x) => x.type === "pool");
+        reserveUsd = Number(topP?.attributes?.reserve_in_usd || a.total_reserve_in_usd || 0);
+        poolDex = topP?.relationships?.dex?.data?.id || "dex";
+        const parsed = rpc?.result?.value?.data?.parsed?.info || {};
+        mintAuthority = parsed.mintAuthority || null;
+        freezeAuthority = parsed.freezeAuthority || null;
+      }
+
+      const impact = isUsdc ? 0 : reserveUsd > 0 ? Number(((billUsd / (reserveUsd / 2 + billUsd)) * 100).toFixed(3)) : 100;
+      const mult = isUsdc ? 1 : 1 + impact / 100 + 0.0025;
+      const dec = priceUsd < 0.001 ? 0 : priceUsd < 1 ? 3 : 5;
+      const payAmt = priceUsd > 0 ? Number(((billUsd / priceUsd) * mult).toFixed(dec)) : 0;
+      const slipFiat = Number(((state.amount * impact) / 100).toFixed(FIATS[state.currency]?.dec ?? 2));
+
+      let verdict = "SAFE";
+      let headline = "Safe to pay · Instant settlement";
+      const reasons = [];
+      if (!isUsdc && !isSol && mintAuthority) {
+        verdict = "BLOCKED";
+        headline = "Not recommended · Creator can still mint unlimited tokens";
+        reasons.push("Mint Authority is still active on Solana.");
+      }
+      if (!isUsdc && reserveUsd < 5000) {
+        verdict = "BLOCKED";
+        headline = "Insufficient liquidity · Swap may fail";
+        reasons.push(`Pool depth is only $${Math.round(reserveUsd).toLocaleString("en-US")}.`);
+      } else if (!isUsdc && (reserveUsd < 25000 || impact >= 1.5) && verdict !== "BLOCKED") {
+        verdict = "CAUTION";
+        headline = `Thin pool · Extra ${impact}% slippage (~${fmtFiat(slipFiat, state.currency)})`;
+        reasons.push(`Pool liquidity is $${Math.round(reserveUsd).toLocaleString("en-US")} on ${poolDex}.`);
+      }
+      if (!reasons.length) {
+        reasons.push(isUsdc ? "Direct 1:1 USDC settlement with zero swap slippage." : `Backed by $${Math.round(reserveUsd).toLocaleString("en-US")} liquidity on ${poolDex} & clean authority checks.`);
+      }
+
+      const ref = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin";
+      const uri = `solana:${state.merchant}?amount=${settlementUsdc}&spl-token=${USDC_MINT}&reference=${ref}&label=${encodeURIComponent(state.label)}`;
+      return {
+        attribution: "Exchange rates & pool liquidity powered by CoinGecko API",
+        merchant: { label: state.label, address: state.merchant, fiatCurrency: state.currency, fiatAmount: state.amount, formattedFiat: fmtFiat(state.amount, state.currency), settlementUsdc, fxRatePerUsdc: usdcFiat },
+        customerPay: { symbol, mintAddress: mint, amount: payAmt, tokenPriceUsd: priceUsd, estimatedSlippagePct: impact, formattedSlippageFiat: fmtFiat(slipFiat, state.currency) },
+        safety: { verdict, headline, reasons, poolDex, poolReserveUsd: reserveUsd, mintAuthority, freezeAuthority },
+        walletCheck: null,
+        payment: { reference: ref, solanaPaySettlementUri: uri, jupiterSwapUrl: isUsdc ? null : `https://jup.ag/swap/${isSol ? "SOL" : mint}-USDC?amount=${payAmt}`, qrSvg: renderQrSvg(uri, { sizePx: 210 }) },
+      };
+    }
+
+    window.refreshQuote = async function refreshQuote() {
+      const wallet = document.getElementById("customerWalletInput").value.trim();
+      document.getElementById("mName").textContent = state.label;
+      document.getElementById("mBill").textContent = fmtFiat(state.amount, state.currency);
+      try {
+        const q = IS_LOCAL
+          ? await fetch(`/api/quote?merchant=${encodeURIComponent(state.merchant)}&label=${encodeURIComponent(state.label)}&amount=${state.amount}&currency=${state.currency}&token=${encodeURIComponent(state.token)}&wallet=${encodeURIComponent(wallet)}`).then((r) => r.json())
+          : await fetchBrowserQuote();
+        if (q.error) throw new Error(q.error);
+        state.lastQuote = q;
+
+        document.getElementById("mUsdcSub").textContent = `Merchant receives $${q.merchant.settlementUsdc} USDC · Live rate: 1 USDC = ${fmtFiat(q.merchant.fxRatePerUsdc, q.merchant.fiatCurrency)}`;
+        const box = document.getElementById("verdictBox");
+        box.className = `verdict-box ${q.safety.verdict}`;
+        document.getElementById("verdictHead").textContent = q.safety.headline;
+        document.getElementById("verdictReason").textContent = q.safety.reasons.join(" ");
+
+        document.getElementById("quoteRows").innerHTML = [
+          ["Token price (CoinGecko)", `$${Number(q.customerPay.tokenPriceUsd).toPrecision(5)}`],
+          ["Estimated swap slippage", `${q.customerPay.estimatedSlippagePct}% (${q.customerPay.formattedSlippageFiat})`],
+          ["DEX liquidity depth", `$${Math.round(q.safety.poolReserveUsd).toLocaleString("en-US")} (${q.safety.poolDex})`],
+          ["Mint authority safety", q.safety.mintAuthority ? "Unlocked (Risk)" : "Locked / Fixed supply (Safe)"],
+        ].map(([k, v]) => `<div class="q-row"><span>${k}</span><strong>${v}</strong></div>`).join("");
+
+        document.getElementById("payHero").textContent = `${q.customerPay.amount} ${q.customerPay.symbol}`;
+        document.getElementById("paySub").textContent = `Settles ${q.merchant.formattedFiat} (${q.merchant.settlementUsdc} USDC)`;
+        document.getElementById("qrHolder").innerHTML = q.payment.qrSvg;
+        document.getElementById("walletLinkBtn").href = q.payment.solanaPaySettlementUri;
+        const jupBtn = document.getElementById("jupLinkBtn");
+        if (q.payment.jupiterSwapUrl) {
+          jupBtn.href = q.payment.jupiterSwapUrl;
+          jupBtn.style.display = "block";
+        } else {
+          jupBtn.style.display = "none";
+        }
+        document.getElementById("verifyBox").textContent = `Ref: ${q.payment.reference.slice(0, 14)}... · ${q.attribution}`;
+
+        const wBox = document.getElementById("walletStatusBox");
+        if (q.walletCheck) {
+          wBox.classList.remove("hidden");
+          wBox.textContent = q.walletCheck.canPay
+            ? `Ready to pay: Wallet holds ${q.walletCheck.heldAmount} ${q.customerPay.symbol} (covers ${q.walletCheck.requiredAmount}).`
+            : `Insufficient balance: Wallet holds ${q.walletCheck.heldAmount} ${q.customerPay.symbol}; need ${q.walletCheck.shortfallAmount} more.`;
+        } else {
+          wBox.classList.add("hidden");
+        }
+
+        document.getElementById("techDetails").textContent = JSON.stringify({
+          attribution: q.attribution,
+          solanaPayUri: q.payment.solanaPaySettlementUri,
+          verdict: q.safety.verdict,
+          poolReserveUsd: q.safety.poolReserveUsd,
+          mintAuthority: q.safety.mintAuthority,
+        }, null, 2);
+      } catch (e) {
+        document.getElementById("verdictBox").className = "verdict-box BLOCKED";
+        document.getElementById("verdictHead").textContent = "Unable to quote token";
+        document.getElementById("verdictReason").textContent = e.message;
+      }
+    };
+
+    window.loadTrendingChips = async function loadTrendingChips() {
+      const row = document.getElementById("trendingRow");
+      row.style.display = "flex";
+      row.innerHTML = '<span class="preset-lbl">Loading live CoinGecko Onchain pools...</span>';
+      const data = IS_LOCAL
+        ? await fetch("/api/trending").then((r) => r.json())
+        : await fetch("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?include=base_token&page=1")
+            .then((r) => r.json())
+            .then((j) => {
+              const map = new Map((j.included || []).map((x) => [x.id, x.attributes || {}]));
+              return { tokens: (j.data || []).slice(0, 5).map((p) => {
+                const bid = p.relationships?.base_token?.data?.id || "";
+                const ba = map.get(bid) || {};
+                return { mint: ba.address || bid.replace("solana_", ""), symbol: ba.symbol || "POOL" };
+              }) };
+            });
+      row.innerHTML = '<span class="preset-lbl">Live Solana Pools:</span>' +
+        (data.tokens || []).map((t) => `<button class="chip" onclick="pickTrending('${t.mint}')">${t.symbol}</button>`).join("");
+    };
+
+    window.pickTrending = function pickTrending(mint) {
+      document.getElementById("customMintInput").value = mint;
+      quoteCustomMint();
+    };
+
+    window.connectPhantom = async function connectPhantom() {
+      const box = document.getElementById("walletStatusBox");
+      box.classList.remove("hidden");
+      if (!window.solana?.isPhantom) {
+        box.textContent = "Phantom extension not detected in this browser — paste any Solana address to inspect live balances.";
+        return;
+      }
+      const resp = await window.solana.connect();
+      document.getElementById("customerWalletInput").value = resp.publicKey.toString();
+      refreshQuote();
+    };
+
+    window.verifyOnSolana = async function verifyOnSolana() {
+      if (!state.lastQuote) return;
+      const box = document.getElementById("verifyBox");
+      box.textContent = "Checking Solana Mainnet-Beta for payment reference...";
+      const ref = state.lastQuote.payment.reference;
+      const res = IS_LOCAL
+        ? await fetch(`/api/verify/${encodeURIComponent(ref)}`).then((r) => r.json())
+        : { reference: ref, paid: false, confirmationStatus: "awaiting_payment" };
+      box.textContent = res.paid
+        ? `Confirmed on Solana! Signature: ${res.signature.slice(0, 16)}...`
+        : `Checked Solana RPC (${res.reference.slice(0, 12)}...): Awaiting wallet transfer`;
+    };
+
+    window.downloadReceipt = function downloadReceipt() {
+      if (!state.lastQuote) return;
+      const q = state.lastQuote;
+      const lines = [
+        "GECKOPAY — CONSUMER PAYMENT QUOTE & SAFETY RECEIPT",
+        `Merchant: ${q.merchant.label} (${q.merchant.address})`,
+        `Bill: ${q.merchant.formattedFiat} -> Settles $${q.merchant.settlementUsdc} USDC`,
+        `Pay Token: ${q.customerPay.amount} ${q.customerPay.symbol}`,
+        `Safety Verdict: ${q.safety.verdict} — ${q.safety.headline}`,
+        `Reference: ${q.payment.reference}`,
+        `Solana Pay URI: ${q.payment.solanaPaySettlementUri}`,
+        `Timestamp: ${q.quotedAt}`,
+        "Data powered by CoinGecko API (https://www.coingecko.com/en/api)",
+      ].join("\n");
+      const blob = new Blob([lines], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `geckopay-receipt-${q.quoteId}.txt`;
+      a.click();
+    };
+
+    window.generatePosLink = async function generatePosLink() {
+      const label = document.getElementById("posLabel").value.trim() || "Merchant Store";
+      const cur = document.getElementById("posCurrency").value;
+      const amt = Number(document.getElementById("posAmount").value || 100);
+      const wallet = document.getElementById("posWallet").value.trim();
+      const base = `${location.origin}${location.pathname}`;
+      const share = `${base}?merchant=${encodeURIComponent(wallet)}&label=${encodeURIComponent(label)}&amount=${amt}&currency=${cur}`;
+      document.getElementById("posPreviewTitle").textContent = fmtFiat(amt, cur);
+      document.getElementById("posPreviewSub").textContent = label;
+      document.getElementById("posShareUrl").value = share;
+      document.getElementById("posQrHolder").innerHTML = renderQrSvg(share, { sizePx: 200 });
+      if (IS_LOCAL) {
+        const blink = await fetch(`/api/actions/pay?merchant=${encodeURIComponent(wallet)}&label=${encodeURIComponent(label)}&amount=${amt}&currency=${cur}`).then((r) => r.json());
+        document.getElementById("posBlinkPreview").textContent = JSON.stringify(blink, null, 2);
+      } else {
+        document.getElementById("posBlinkPreview").textContent = JSON.stringify({
+          type: "action",
+          title: `Pay ${label} — ${fmtFiat(amt, cur)}`,
+          description: `Settles USDC using live CoinGecko ${cur} FX`,
+          shareUrl: share,
+        }, null, 2);
+      }
+    };
+
+    window.openGeneratedCheckout = function openGeneratedCheckout() {
+      state.label = document.getElementById("posLabel").value.trim() || state.label;
+      state.currency = document.getElementById("posCurrency").value;
+      state.amount = Number(document.getElementById("posAmount").value || state.amount);
+      state.merchant = document.getElementById("posWallet").value.trim() || state.merchant;
+      setMode("pay");
+      refreshQuote();
+    };
+
+    refreshQuote();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "geckopay-consumer-solana",
+  "version": "1.0.0",
+  "description": "GeckoPay — Pay Any Local Merchant in Any Solana Token with Live CoinGecko 11-Currency FX, Liquidity Safety Guard, Scannable Solana Pay QR & Blinks.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "probe": "node scripts/probe_live.mjs"
+  },
+  "license": "MIT"
+}
